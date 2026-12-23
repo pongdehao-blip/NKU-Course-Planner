@@ -25,6 +25,12 @@
 
 资料来自本学期选课手册、教务选课列表和物理学专业培养方案可见部分。部分代码或学分按同名课程匹配，缺项可在课程详情中补录。教学班信息请按选课序号核实。
 
+## 双击离线使用
+
+从 [Release](https://github.com/pongdehao-blip/NKU-Course-Planner/releases/latest) 下载 NKU-Course-Planner-offline.html，或由同学直接转发这个文件。用电脑上的 Chrome 打开即可排课。课程库和培养方案均已内嵌。移动文件或更换浏览器前，请导出 JSON，浏览器对本地文件的保存行为可能不同。
+
+维护者更新数据后运行 `python3 scripts/standalone.py`，将仓库上级目录中的新 HTML 与 ZIP 一起附在 Release。
+
 ## 本地运行
 
 在仓库根目录或离线包解压目录运行以下命令，然后访问 [localhost:8000](http://localhost:8000)。Windows 可将 python3 换为 py。按 Ctrl+C 停止服务。
