@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {conflicts,mergedBlocks,stats,lanes,sameCourse,overlap,compactWeeks} from '../docs/model.mjs';
+const data=JSON.parse(readFileSync(new URL('../docs/courses.json',import.meta.url),'utf8')),c=id=>data.find(x=>x.id===id);
+assert.equal(data.length,1250);assert.equal(new Set(data.map(x=>x.key)).size,1250);
+assert.deepEqual(Object.fromEntries(['UPEC','IPTD','PHYS','PETD','MATH','CHEM','STAT'].map(d=>[d,data.filter(x=>x.dept===d).length])),{UPEC:468,IPTD:142,PHYS:103,PETD:288,MATH:64,CHEM:160,STAT:25});
+for(const x of data){assert.ok(x.name);for(const s of x.sessions){assert.ok(s.start<=s.end&&s.start>=1&&s.end<=14&&s.day>=1&&s.day<=7);assert.ok(s.weeks.length&&s.weeks.every(w=>w>=1&&w<=17));}}
+assert.equal(c('3147').sessions.length,2);assert.equal(conflicts(c('3147'),[c('3313')]).length,1);assert.deepEqual(conflicts(c('3147'),[c('3313')])[0].overlaps[0].weeks,[1,2,3,4,5,6,7,8,9]);assert.equal(c('3154').sessions[1].end,9);
+const a=mergedBlocks(c('3180'),1).find(x=>x.start===9),b=mergedBlocks(c('3180'),2).find(x=>x.start===9);assert.ok(a.rooms[0].includes('A409')&&b.rooms[0].includes('A410'));assert.equal(mergedBlocks(c('3180'),14).length,0);assert.equal(overlap(c('3180').sessions[1],c('3180').sessions[2]),null);
+assert.equal(mergedBlocks(c('3199'),1).length,0);assert.equal(mergedBlocks(c('3199'),9)[0].teachers[0],'刘慧');assert.equal(mergedBlocks(c('3199'),10)[0].teachers[0],'李占成');
+assert.equal(c('3202').sessions.length,0);assert.equal(c('3202').pending.length,1);assert.ok(sameCourse(c('3154'),c('3155')));assert.equal(stats([c('0267')],x=>x.credits).total,2.5);
+assert.equal(compactWeeks([1,2,3,5,6]),'1–3,5–6周');assert.equal(lanes([{start:1,end:2},{start:2,end:3},{start:4,end:5}])[0].lanes,2);
+console.log('PASS: all 1250 records, conflict overlap, week parity, segmented teachers, pending sessions, duplicate classes, credit statistics, layout lanes.');
+
+const curriculum=JSON.parse(readFileSync(new URL('../docs/curriculum.json',import.meta.url),'utf8'));
+assert.equal(data.filter(c=>c.verifiedSection).length,39);
+assert.equal(c('2760').dept,'PETD');assert.equal(c('2760').code,'PETD0105');assert.equal(c('2760').credits,1);assert.equal(c('2760').withdrawAllowed,false);
+assert.equal(c('2798').sessions[0].day,3);assert.equal(c('2798').sessions[0].start,7);assert.equal(c('2799').sessions[0].start,9);
+assert.equal(c('3147').code,'PHYS0007');assert.equal(c('3147').credits,3.5);assert.equal(c('3147').curriculumCategory,'专业必修课');assert.equal(c('3147').recommendedSemester,'4');
+assert.equal(c('3199').credits,3);assert.equal(c('3199').curriculumCategory,'专业选修课');
+assert.equal(c('3173').withdrawAllowed,false);assert.equal(c('3313').withdrawAllowed,false);
+assert.equal(c('3162').credits,3);assert.equal(c('3162').code,'PHYS0075');assert.equal(c('3162').recommendedSemester,'6');
+assert.equal(c('3196').code,'PHYS0007');assert.equal(c('3196').withdrawAllowed,undefined);
+assert.equal(curriculum.courses.length,94);assert.equal(curriculum.courses.filter(c=>c.category==='专业必修课'&&c.semester==='4').reduce((s,c)=>s+c.credits,0),10.5);
+assert.equal(curriculum.targets.find(x=>x.label==='全程总计').credits,150);
+assert.equal(curriculum.general.totalCredits,14);assert.equal(curriculum.general.requiredCredits,2);assert.equal(curriculum.general.minModules,3);
+assert.equal(data.filter(c=>c.credits!==null).length,203);
+assert.equal(conflicts(c('2798'),[c('2799')]).length,0);
+console.log('PASS: PETD import, 39 verified sections, class-specific withdrawal, curriculum metadata, fourth-semester requirements, credit/source coverage.');
+
+assert.equal(c('2553').dept,'MATH');assert.equal(c('2553').sessions.length,2);
+assert.equal(mergedBlocks(c('2553'),6)[0].teachers[0],'郑阳');assert.equal(mergedBlocks(c('2553'),7)[0].teachers[0],'GAO SU');
+assert.equal(c('0920').dept,'CHEM');assert.ok(c('0920').sessions[0].teacher.endsWith('朱宝林,任红霞,赵卫光'));
+assert.equal(c('0770').pending.length,1);assert.equal(c('0770').sessions.length,0);
+assert.equal(c('3246').dept,'STAT');assert.equal(c('3246').sessions[0].start,7);assert.equal(c('3246').sessions[0].end,9);
+assert.ok(data.filter(x=>['MATH','CHEM','STAT'].includes(x.dept)).every(x=>x.credits===null&&x.code===''));
+console.log('PASS: MATH, CHEM, STAT records, teacher continuation, split weeks and pending courses.');
+
+const {validatePlannerState}=await import('../docs/model.mjs');
+const index=new Map(data.map(c=>[c.key,c]));
+const oldBackup={version:1,active:'p1',plans:[{id:'p1',name:'A',entries:{[c('3147').key]:{locked:true,priority:'P1',note:'test'}}}],favorites:[c('3147').key],meta:{[c('3147').key]:{credits:3.5}}};
+const migrated=validatePlannerState(oldBackup,index);
+assert.equal(migrated.curriculumEnabled,true);
+assert.deepEqual(migrated.plans,oldBackup.plans);
+assert.deepEqual(migrated.favorites,oldBackup.favorites);
+assert.deepEqual(migrated.meta,oldBackup.meta);
+assert.equal(validatePlannerState({...oldBackup,curriculumEnabled:false},index).curriculumEnabled,false);
+assert.equal(validatePlannerState({...oldBackup,curriculumEnabled:true},index).curriculumEnabled,true);
+assert.ok(data.every(c=>!Object.hasOwn(c,'planMembership')));
+assert.ok(!curriculum.source.includes('用户提供'));
+console.log('PASS: V1 backup migration, optional curriculum persistence, and privacy check.');

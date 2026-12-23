@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>南开选课规划器 · NKU Course Planner</title>
+<meta name="description" content="南开大学 2026–2027 春季学期课程查询与多方案课表规划工具（学生制作）">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+ <div class="brand"><span class="mark">NK</span><div><h1>南开选课规划器</h1><small>学生工具 · V2.1 开源版</small></div></div>
+ <div class="term">2026–2027 <span>春季学期</span></div>
+ <div class="top-actions"><span class="save-status" id="saveStatus"><i></i> 自动保存</span><button class="icon-btn" id="undo" title="撤销最近操作">↶ <span>撤销</span></button><button id="help" class="btn subtle">使用指南</button><button id="compare" class="btn subtle">方案比较</button><button id="exports" class="btn primary">备份 / 导出</button></div>
+</header>
+<nav class="planbar" aria-label="选课方案">
+ <div class="plan-label">我的方案</div><div class="plan-tabs" id="plans"></div>
+ <button class="icon-btn add-plan" id="newPlan" title="新建方案">＋</button>
+ <div class="plan-actions"><button class="btn subtle" id="copyPlan">复制</button><button class="btn subtle" id="renamePlan">重命名</button><button class="btn subtle danger" id="deletePlan">删除</button></div>
+</nav>
+<nav class="mobile-nav" aria-label="移动端工作区">
+ <button data-action="mobile-pane" data-id="library" aria-pressed="false">课程库</button><button data-action="mobile-pane" data-id="calendar" aria-pressed="true" class="active">课表</button><button data-action="mobile-pane" data-id="inspector" aria-pressed="false">选课管理</button>
+</nav>
+<main class="workspace" data-mobile-pane="calendar">
+ <aside class="library pane" id="library">
+  <div class="pane-title"><div><h2>课程库</h2><p id="catalogCount">正在载入课程…</p></div><button class="icon-btn" id="toggleLibrary" title="折叠课程库">‹</button></div>
+  <div class="library-tools">
+   <label class="search-box"><span>⌕</span><input id="search" type="search" placeholder="课程名、教师、选课序号" autocomplete="off" aria-label="搜索课程"></label>
+   <div class="departments" id="departments"><button data-dept="all" class="active">全部</button><button data-dept="PHYS">PHYS</button><button data-dept="UPEC">UPEC</button><button data-dept="IPTD">IPTD</button><button data-dept="PETD">PETD</button><button data-dept="MATH" title="数学科学学院">MATH</button><button data-dept="CHEM" title="化学学院">CHEM</button><button data-dept="STAT" title="统计与数据科学学院">STAT</button></div>
+   <div class="filter-rows"><label><span>校区</span><select id="campus"><option value="all">全部校区</option><option value="local">八里台 / 在线 / 待定</option><option>八里台</option><option>津南</option><option>在线</option><option>待定</option></select></label><label><span>星期</span><select id="dayFilter"><option value="">不限</option><option value="1">周一</option><option value="2">周二</option><option value="3">周三</option><option value="4">周四</option><option value="5">周五</option><option value="6">周六</option><option value="7">周日</option></select></label><label class="module-row"><span>课程模块</span><select id="moduleFilter"><option value="">不限</option></select></label><label class="module-row"><span>课程信息</span><select id="planFilter"><option value="">全部课程</option></select></label></div>
+   <div class="checks"><label><input type="checkbox" id="onlyFree"> 无冲突</label><label><input type="checkbox" id="onlyFavorite"> 收藏</label><label><input type="checkbox" id="onlySelected"> 已选</label></div>
+   <div id="slotFilter" class="slot-filter" hidden></div>
+  </div>
+  <div class="list-status"><span id="resultCount">—</span><span>按课程名称分组</span></div>
+  <div id="courseList" class="course-list"><p class="empty">正在读取选课手册数据库…</p></div>
+ </aside>
+ <section class="calendar-pane pane" id="calendarPane">
+   <div class="calendar-head">
+    <div class="heading"><button class="icon-btn open-panel" id="openLibrary" title="展开课程库">☰</button><div><h2>我的课表</h2><p id="calendarSubtitle">拖入课程，自动填充正式上课时段</p></div></div>
+    <div class="calendar-tools"><div class="view-switch"><button class="active" id="termView">全学期</button><button id="weekView">指定周</button><button id="listView">列表</button></div><select id="weekSelect" aria-label="教学周" hidden></select><button id="openDetails" class="icon-btn open-panel" title="展开选课管理">☷</button></div>
+   </div>
+   <div class="legend"><span><i class="swatch phys"></i> 物理 PHYS</span><span><i class="swatch upec"></i> 通识 UPEC</span><span><i class="swatch iptd"></i> 思政 IPTD</span><span><i class="swatch petd"></i> 体育 PETD</span><span><i class="swatch math"></i> 数学 MATH</span><span><i class="swatch chem"></i> 化学 CHEM</span><span><i class="swatch stat"></i> 统计 STAT</span><span><i class="swatch conflict"></i> 冲突</span><span class="legend-hint">点击空白节次查课 · 拖动卡片入表</span></div>
+   <div class="schedule-scroll" id="scheduleScroll">
+    <div class="schedule" id="schedule"></div><div id="listSchedule" class="list-schedule" hidden></div>
+   </div>
+   <div class="pending-area" id="pendingArea"><div><h3>待定课程</h3><span>未安排固定节次</span></div><div id="pendingList"><span class="muted">暂无待定课程</span></div></div>
+   <div class="calendar-foot"><span id="footStatus">准备就绪</span><span>选课手册 · 2026-12-23 · 非官方</span></div>
+ </section>
+ <aside class="inspector pane" id="inspector">
+  <div class="pane-title"><div><h2>选课管理</h2><p id="planTitle">方案 A</p></div><button id="toggleDetails" class="icon-btn" title="折叠选课管理">›</button></div>
+  <div id="summary" class="summary"></div>
+  <div class="inspector-tabs"><button data-tab="selected" class="active">已选课程</button><button data-tab="detail">课程详情</button><button data-tab="curriculum">培养方案</button></div>
+  <div id="inspectorContent" class="inspector-content"></div>
+ </aside>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="modal"><div class="modal-head"><h2 id="modalTitle"></h2><button id="closeModal" class="icon-btn" aria-label="关闭">×</button></div><div id="modalBody"></div><div id="modalActions" class="modal-actions"></div></dialog>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
